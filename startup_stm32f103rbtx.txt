@@ -1,0 +1,9 @@
+Este archivo contiene un código fundamental en lenguaje ensamblador que se encarga de la configuración inicial del microcontrolador, necesario para su funcionamiento. Se encarga de las siguientes tareas:
+1.	Define la pila. Establece su tamaño en 1024 bytes y define ciertos atributos a la misma:
+⦁	NOINIT: se inicializan variables en cero.
+⦁	READWRITE: se define tanto para escritura como lectura.
+⦁	ALIGN=3: establece el tamaño de cada puntero del stack en 8 bytes	.
+2. Define el heap, definiendo las etiquetas _HEAP_BASE y _HEAP_LIMIT que definen su inicio y final.
+3. Inicializa el clock, que se encarga de coordinar los procesos en el microcontrolador.
+4. Prepara el sistema de interrupciones, creando una tabla con las direcciones de todas las rutinas de manejo.
+5. Finalmente, llama al programa principal (main.c).

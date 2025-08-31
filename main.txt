@@ -1,0 +1,31 @@
+El archivo main.c define el punto de entrada de la aplicación en el microcontrolador, ya que en este archivo está la función “main()”, es el primer código que se ejecuta del lado del usuario, corre después del startup.
+
+Es el lugar donde uno como programador se conecta/comunica con el micro. O sea en el main es donde empieza a correr el código de uno. Desde este lugar es que se le va diciendo al micro que hacer. Por ejemplo, si se quiere hacer un programa para sumar números, habría que llamarlo en main porque sino no se ejecuta.
+
+Se incluyen 3 archivos:
+Main.h: contiene definiciones de pines y periféricos.
+Logger.h: sirve para monitorear procesos y depurar codigo.
+App.h: este archivo esta destinado para que la implementación de una aplicación. En el mismo se deben implementar métodos y definir variables a ser utilizados en el main, generando un nivel de abstracción.
+
+En este archivo también se definen las siguiente funciones:
+SysTick: es un timer interno de 24 bits del micro. Genera interrupciones periódicas que otras funciones usan para temporizadores. Se configura usando SystemClockCore para que cada tick dure lo que uno quiera (como 1ms).
+SystemClockCore: es una variable global que almacena la frecuencia actual de la CPU. Es como el velocímetro del micro.
+HAL_Init(): inicializa los periféricos básicos (configura timers internos, prepara controladores de interrupciones (NVIC)). Configura a SysTick para generar interrupciones periódicas.
+SystemClock_Config(): función que configura el reloj del sistema. Ajusta multiplicadores y divisores para que la CPU corra a la frecuencia que se desee. 
+
+Al resetear, SystemCoreClock toma un valor por defecto del High Speed Internal oscillator (HSI), por lo que la CPU corre inicialmente a 8 MHz.
+
+Cuando se llama a HAL_Init(), se configura SysTick usando SystemCoreClock para calcular el número de ciclos de reloj que SysTick debe contar antes de generar una interrupción (reload value):
+
+reload = (SystemCoreClock / 1000) - 1 = 7,999
+
+
+Esto significa que SysTick contará de 0 hasta 7,999, generando una interrupción cada 1 ms.
+
+Posteriormente, se llama a SystemClock_Config(), que utiliza un PLL (Phase Locked Loop) para multiplicar la frecuencia de la CPU por 8, pasando de 8 MHz a 64 MHz.
+
+Al cambiar la frecuencia, SysTick inicialmente no se reconfigura, por lo que las interrupciones ocurren demasiado rápido, aproximadamente cada 0.125 ms, ya que todavía cuenta 8,000 ciclos como antes.
+
+La HAL detecta esta diferencia y recalcula automáticamente el reload value: ahora cuenta 64,000 ciclos, restaurando las interrupciones cada 1 ms.
+
+Tras completar estas configuraciones, SystemCoreClock y SysTick funcionan correctamente, dejando el sistema listo para ejecutar la lógica de usuario y utilizar funciones como HAL_Delay() y timeouts del HAL.

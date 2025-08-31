@@ -1,0 +1,21 @@
+"task_a.c"
+
+Al iniciar define algunos máximos que se usan para simular que el cpu está ocupado. Tiene un loop de 0 a 1000 que se llama según otra condición o un delay de 20ms. 
+
+En TEST_0 lo hace con un bucle vacío (consume CPU).
+En TEST_1 lo hace con un delay bloqueante (detiene la ejecución por ms).
+En TEST_2 está reservado para otro código.
+
+LA task_a bloquea la cpu, por lo que es un ejemplo de lo que NO debe ser una interrupción. 
+ 
+"task_b.c"
+
+Contrario a la task_a, la b no bloquea la cpu, sino que hace lo siguiente: la task B debe hacer algo y esperar un tiempo, por lo que hace lo que debe hacer y se guarda el tick actual. Luego, cada vez que vuelve a llamarse la tarea B, se fija si ya pasó el tiempo que necesitaba que pase, y si no pasó no espera 20ms como la A, que ocupa el procesador, sino que deja que las otras tareas hagan sus cosas. La B es un ejemplo de lo que SI se tiene que hacer. 
+ 
+"task_c.c"
+
+La Task C está pensada para ejecutar código de manera sincronizada con el reloj del sistema (SysTick). Utiliza un contador (g_task_c_tick_cnt) que se incrementa en la interrupción de SysTick y que la tarea consume cada vez que se ejecuta. De esta forma, solo corre cuando efectivamente pasó un tick de tiempo, y si se acumulan varios ticks (porque la CPU estuvo ocupada en otra cosa), los procesa en un bucle hasta “ponerse al día”. Este esquema la hace ideal para manejar tareas periódicas como actualización de temporizadores de software o procesos que deben seguir estrictamente una base de tiempo. La tareas C tiene unos fragmentos de código en assembler, que ya es otra complejidad, manejo de registros. 
+
+A diferencia de Task A, que es bloqueante y “pierde tiempo” con bucles o delays, y de Task B, que implementa una espera no bloqueante consultando el tick actual con HAL_GetTick(), la Task C se integra directamente con el mecanismo de interrupción de SysTick. Esto significa que no desperdicia CPU esperando, no consulta activamente el tiempo, y garantiza que el código se ejecute exactamente cuando corresponde al tick del sistema, compensando cualquier atraso si es necesario. En resumen: A bloquea, B consulta de forma cooperativa, y C se sincroniza de manera precisa con el temporizador del sistema.
+
+El código es, en esencia, un loop grande que va alternando entre 3 tareas, cada una ejemplo de una forma de hacer las cosas. 

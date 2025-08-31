@@ -1,0 +1,25 @@
+El archivo app.c hace un include al main.h, al logger.h, dwt, board.h, y las tasks_a, b y c. Se definen las funciones app_update y app_init. Se usan para guardar variables adentro de una estructura task_cfg_t que guarda info de las 3 tareas. Luego hay una función llamada HAL_SYSTICK_Callback que aumenta el tick timer. 
+
+App_init repara todo antes de empezar: loguea, inicializa tareas, resetea contadores.
+app_update se llama periodicamente de algún loop del main y decide cuándo correr las tareas (según ticks del Systick), ejecuta todas las tareas en orden, mide su tiempo, y guarda estadísticas.
+
+El código contiene otras estructuras necesarias para hacer funcionar las otras estructuras. Algunas cosas con punteros que son superfluas a lo que realmente hace el código.
+
+
+"g_app_runtime_us"
+
+Es una variable global que mide el tiempo total que tarda en ejecutarse un ciclo completo de app_update(), expresado en microsegundos.
+
+Cuando se resetea, su valor es indeterminado.
+No se inicializa en HAL_Init(), ni en SystemClock_Config(), ni en app_init(). Su inicialización ocurre recién en app_update(), donde empieza a medir el ciclo.
+
+En las llamadas siguientes a app_update(), la variable se resetea y acumula el tiempo del nuevo ciclo.
+
+"task_dta_list[].WCET"
+
+Mide el peor tiempo de ejecución de cada tarea (Worst Case Execution Time, WCET) en microsegundos.
+
+Al resetear, la variable existe en memoria pero no se encuentra inicializada.
+En app_init(), todas las tareas se inicializan con WCET = 0 µs, dejando todo preparado para empezar a medir.
+Durante la primera ejecución de app_update(), se obtiene el tiempo real de cada tarea, cada una con su propio WCET.
+En las ejecuciones siguientes, la variable registra el máximo histórico de cada tarea, manteniendo un seguimiento del peor tiempo de ejecución desde el inicio de la aplicación.
